@@ -15,7 +15,7 @@ jobs:
 
       - uses: actions/setup-java@v4
         with:
-          distribution: 'zulu'
+          distribution: 'temurin' # استفاده از Temurin به جای Zulu
           java-version: '17'
 
       - uses: subosito/flutter-action@v2
@@ -27,14 +27,22 @@ jobs:
           DIR=$(dirname "$(find extracted -name pubspec.yaml | head -n 1)")
           echo "Project dir: $DIR"
           cd "$DIR"
+
+          # اگر پوشه android وجود ندارد، خودکار ساخته می‌شود
           if [ ! -d "android" ]; then
             flutter create . --platforms=android
           fi
+
+          # محدود کردن مصرف رم Gradle (مهم‌ترین بخش)
           mkdir -p android
-          echo "org.gradle.jvmargs=-Xmx2560m -XX:MaxMetaspaceSize=512m" >> android/gradle.properties
+          echo "org.gradle.jvmargs=-Xmx3072m -XX:MaxMetaspaceSize=512m" >> android/gradle.properties
           echo "org.gradle.daemon=false" >> android/gradle.properties
+          echo "org.gradle.parallel=false" >> android/gradle.properties
+
           flutter pub get
-          flutter build apk --debug
+          # افزودن --no-whole-program-optimization برای کاهش فشار رم[reference:4]
+          flutter build apk --debug --no-whole-program-optimization
+
           cp build/app/outputs/flutter-apk/app-debug.apk "$GITHUB_WORKSPACE/app-debug.apk"
 
       - uses: actions/upload-artifact@v4
