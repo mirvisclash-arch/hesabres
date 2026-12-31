@@ -10,38 +10,34 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Unzip project
-        run: unzip -o project.zip -d extracted
+      - name: Unzip hesabras_app.zip
+        run: unzip -o hesabras_app.zip -d extracted
 
       - uses: actions/setup-java@v4
         with:
-          distribution: 'temurin' # استفاده از Temurin به جای Zulu
+          distribution: 'temurin'
           java-version: '17'
 
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
 
-      - name: Prepare and Build APK
+      - name: Build APK
         run: |
           DIR=$(dirname "$(find extracted -name pubspec.yaml | head -n 1)")
           echo "Project dir: $DIR"
           cd "$DIR"
 
-          # اگر پوشه android وجود ندارد، خودکار ساخته می‌شود
           if [ ! -d "android" ]; then
             flutter create . --platforms=android
           fi
 
-          # محدود کردن مصرف رم Gradle (مهم‌ترین بخش)
           mkdir -p android
           echo "org.gradle.jvmargs=-Xmx3072m -XX:MaxMetaspaceSize=512m" >> android/gradle.properties
           echo "org.gradle.daemon=false" >> android/gradle.properties
-          echo "org.gradle.parallel=false" >> android/gradle.properties
 
           flutter pub get
-          # افزودن --no-whole-program-optimization برای کاهش فشار رم[reference:4]
-          flutter build apk --debug --no-whole-program-optimization
+          flutter build apk --debug
 
           cp build/app/outputs/flutter-apk/app-debug.apk "$GITHUB_WORKSPACE/app-debug.apk"
 
