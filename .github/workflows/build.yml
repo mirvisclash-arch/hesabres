@@ -22,10 +22,17 @@ jobs:
         with:
           channel: 'stable'
 
-      - name: Build APK
+      - name: Prepare and Build APK
         run: |
           DIR=$(dirname "$(find extracted -name pubspec.yaml | head -n 1)")
+          echo "Project dir: $DIR"
           cd "$DIR"
+          if [ ! -d "android" ]; then
+            flutter create . --platforms=android
+          fi
+          mkdir -p android
+          echo "org.gradle.jvmargs=-Xmx2560m -XX:MaxMetaspaceSize=512m" >> android/gradle.properties
+          echo "org.gradle.daemon=false" >> android/gradle.properties
           flutter pub get
           flutter build apk --debug
           cp build/app/outputs/flutter-apk/app-debug.apk "$GITHUB_WORKSPACE/app-debug.apk"
