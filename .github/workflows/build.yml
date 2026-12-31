@@ -1,47 +1,21 @@
-name: Build Flutter APK
+- name: Build APK
+  run: |
+    DIR=$(dirname "$(find extracted -name pubspec.yaml | head -n 1)")
+    echo "Project dir: $DIR"
+    cd "$DIR"
 
-on:
-  push:
-  workflow_dispatch:
+    if [ ! -d "android" ]; then
+      flutter create . --platforms=android
+    fi
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
+    mkdir -p android
+    echo "org.gradle.jvmargs=-Xmx3072m -XX:MaxMetaspaceSize=512m" >> android/gradle.properties
+    echo "org.gradle.daemon=false" >> android/gradle.properties
 
-      - name: Unzip hesabras_app.zip
-        run: unzip -o hesabras_app.zip -d extracted
+    # این خط نسخه intl را اصلاح می‌کند
+    sed -i 's/intl: \^0.19.0/intl: ^0.20.3/' pubspec.yaml
 
-      - uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '17'
+    flutter pub get
+    flutter build apk --debug
 
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: 'stable'
-
-      - name: Build APK
-        run: |
-          DIR=$(dirname "$(find extracted -name pubspec.yaml | head -n 1)")
-          echo "Project dir: $DIR"
-          cd "$DIR"
-
-          if [ ! -d "android" ]; then
-            flutter create . --platforms=android
-          fi
-
-          mkdir -p android
-          echo "org.gradle.jvmargs=-Xmx3072m -XX:MaxMetaspaceSize=512m" >> android/gradle.properties
-          echo "org.gradle.daemon=false" >> android/gradle.properties
-
-          flutter pub get
-          flutter build apk --debug
-
-          cp build/app/outputs/flutter-apk/app-debug.apk "$GITHUB_WORKSPACE/app-debug.apk"
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: hesabres-apk
-          path: app-debug.apk
+    cp build/app/outputs/flutter-apk/app-debug.apk "$GITHUB_WORKSPACE/app-debug.apk"
